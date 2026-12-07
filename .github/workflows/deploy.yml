@@ -8,18 +8,15 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
+# No cancelar un despliegue en curso: un push nuevo espera a que termine el anterior.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  # Construye el sitio y sube el artefacto en un job propio.
+  build:
     runs-on: ubuntu-latest
 
     steps:
@@ -45,11 +42,23 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload artifact
+      - name: Subir el sitio como artefacto
         uses: actions/upload-pages-artifact@v4
         with:
           path: _site
 
+  # Despliega en un job aparte: el artefacto ya está registrado cuando empieza este job.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
