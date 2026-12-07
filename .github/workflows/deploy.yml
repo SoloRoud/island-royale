@@ -26,13 +26,29 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      - name: Extraer el juego desde el zip
+        run: |
+          set -euo pipefail
+          if [ ! -f island-royale-repo.zip ]; then
+            echo "Falta island-royale-repo.zip en la raiz del repositorio."
+            exit 1
+          fi
+          rm -rf _site && mkdir _site
+          unzip -q island-royale-repo.zip -d _site
+          rm -rf _site/.github
+          if [ ! -f _site/index.html ]; then
+            echo "index.html no esta en la raiz del zip. Comprime los archivos del juego sin carpeta superior."
+            exit 1
+          fi
+          ls -la _site
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v4
         with:
-          path: .
+          path: _site
 
       - name: Deploy
         id: deployment
